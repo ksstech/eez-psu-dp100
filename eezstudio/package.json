@@ -1,0 +1,173 @@
+{
+  "id": "alien-dp100-bridge-0001-000000000001",
+  "name": "ALIENTEK DP100",
+  "manufacturer": "ALIENTEK",
+  "displayName": "ALIENTEK DP100 Power Supply",
+  "version": "1.0.0",
+  "description": "ALIENTEK DP100 30 V / 5 A / 100 W USB power supply via the alien_dp100_bridge.py SCPI bridge (TCP port 5026).",
+  "author": "Community",
+  "image": "image.png",
+  "eez-studio": {
+    "properties": {
+      "idn": "ALIENTEK,DP100",
+      "connection": {
+        "ethernet": {
+          "port": 5026
+        }
+      },
+      "channels": [
+        {
+          "color": "#FBFB00",
+          "colorInverse": "#AEAE00"
+        }
+      ]
+    },
+    "moreDescription": "ALIENTEK DP100 (ATK-MDP100) USB-C powered bench supply, 0-30 V / 0-5 A / 100 W, reached through alien_dp100_bridge.py, which translates standard SCPI (Keysight E36100B command forms) to the DP100 USB-HID protocol.\n\nSETUP:\n1. Connect the DP100 USB-A port (USBD mode) to the bridge host with an A-A cable.\n2. Start the bridge: python alien_dp100_bridge.py  (RPi: systemd service alien-dp100-bridge)\n3. In EEZ Studio: add Ethernet instrument -> bridge host, port 5026.\n\nTOOLBAR: Configure, Live, Output, Presets, Logger.\n\nSCPI examples (Terminal): *IDN?  APPL 12,1  OUTP ON  MEAS:VOLT?;CURR?  SYST:MEAS? INP  VOLT:PROT 13  *RCL 2  SYST:ERR?\nFull command reference: docs/scpi-reference.md in the eez-alien-dp100 repo.",
+    "shortcuts": [
+      {
+        "id": "aeeb07cf-f67b-5adb-baaa-3318048fe12f",
+        "name": "Configure",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Configure ------------------------------------------------------------\n// OVP/OCP live in the DP100's presets: they can only be changed while preset\n// 1-9 is active (recall one with Presets).  Vset is capped by the input\n// voltage (VOMax), which the title shows.\nawait resetAndAcquire();\ntry {\n    var r = qts(await connection.query(\"APPL?;:OUTP?;:VOLT:PROT?;:CURR:PROT?;:SYST:MEAS? VOM;:SYST:MEAS? INP\")).split(/[;,]/);\n    var cur = { v:num(r[0]), i:num(r[1]), on:r[2]===\"1\", ovp:num(r[3]), ocp:num(r[4]) };\n    var vomax = num(r[5]), vin = num(r[6]);\n    var vmax = isNaN(vomax) ? 30 : Math.min(30, vomax);\n\n    var vals = await input({\n        title: \"DP100  -  Configure   (Vin \" + f(vin,2) + \" V, max Vout \" + f(vomax,2) + \" V)\",\n        size: \"small\",\n        fields: [\n            { name:\"output\", displayName:\"Output\", type:\"enum\",\n              enumItems:[{id:\"ON\",label:\"On\"},{id:\"OFF\",label:\"Off\"}] },\n            { name:\"v\", displayName:\"Voltage (V)\", type:\"number\", minValue:0, maxValue:30 },\n            { name:\"i\", displayName:\"Current limit (A)\", type:\"number\", minValue:0, maxValue:5 },\n            { name:\"set_prot\", displayName:\"Change OVP / OCP (preset 1-9 only)\", type:\"boolean\",\n              checkboxStyleSwitch:true, enclosureClassName:\"eez-studio-top-divider\" },\n            { name:\"ovp\", displayName:\"OVP (V)\", type:\"number\", minValue:0, maxValue:30.5,\n              visible:function(v){return v.set_prot;} },\n            { name:\"ocp\", displayName:\"OCP (A)\", type:\"number\", minValue:0, maxValue:5.05,\n              visible:function(v){return v.set_prot;} }\n        ]\n    }, { output: cur.on ? \"ON\" : \"OFF\", v: isNaN(cur.v)?0:cur.v, i: isNaN(cur.i)?0:cur.i,\n         set_prot:false, ovp: isNaN(cur.ovp)?30.5:cur.ovp, ocp: isNaN(cur.ocp)?5.05:cur.ocp });\n\n    if (!vals) { notify.info(\"Cancelled\"); return; }\n\n    var msgs = [];\n    if (vals.set_prot) {\n        var ep = await run(\"VOLT:PROT \" + vals.ovp + \";:CURR:PROT \" + vals.ocp);\n        if (ep) msgs.push(\"OVP/OCP: \" + ep);\n    }\n    var e = await run(\"APPL \" + vals.v + \",\" + vals.i + \";:OUTP \" + vals.output);\n    if (e) msgs.push(e);\n\n    await new Promise(r=>setTimeout(r,200));\n    var m = qts(await connection.query(\"MEAS:VOLT?;CURR?;:OUTP?;:OUTP:MODE?\")).split(\";\");\n    notify.info(\"DP100: \" + f(num(m[0]),3) + \" V  \" + f(num(m[1]),3) + \" A  \"\n        + (m[2]===\"1\" ? \"ON\" : \"OFF\") + \"  \" + (m[3]||\"\"));\n    if (msgs.length) notify.error(msgs.join(\"\\n\"));\n} catch(e) {\n    notify.error(\"Configure failed: \" + e.message);\n} finally {\n    connection.release();\n}\n"
+        },
+        "showInToolbar": true,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#2196F3",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "d57233e5-2168-562d-8bf3-5055ec8887cb",
+        "name": "Live",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\n\n// -- DP100 Live readout ------------------------------------------------------------\n// To stop: click \"Scripts\" in the left nav -- the Stop button lives in that\n// section's toolbar. This toast is positioned bottom-right so it does not\n// cover the button.\n// One program message = one TCP round trip = one coherent DP100 reading.\n// Only queries that always answer are used (measurements return 9.91E+37\n// when the DP100 is unplugged; STATus conditions never fail), so the field\n// positions below can never shift.  Output state and CV/CC come from\n// STAT:OPER:COND (bit 8 CV, bit 10 CC - set only while the output is on).\nconst INTERVAL_MS = 200;\nconst Q = \"MEAS:VOLT?;CURR?;POW?;:SYST:MEAS? INP;:SYST:MEAS:TEMP?;:STAT:OPER:COND?;:STAT:QUES:COND?\";\nconst QUES = {1:\"OVP\",2:\"OCP\",8:\"OPP\",16:\"OTP\",512:\"UVP\",1024:\"REV\"};\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\nawait connection.acquire(true);\nvar liveToast = notify.info(\"\\u25b6 DP100 Live: connecting...\", { autoClose: false, position: \"bottom-right\" });\ntry {\n    while (!session.isStopped) {\n        var a = qts(await connection.query(Q)).split(\";\");\n        var oper = parseInt(a[5]) || 0, ques = parseInt(a[6]) || 0, flags = [];\n        for (var b in QUES) if (ques & b) flags.push(QUES[b]);\n        var state = (ques & 4096) ? \"\\u26a0 DP100 NOT CONNECTED\"\n                  : (oper & 256) ? \"\\u25cf ON  CV\" : (oper & 1024) ? \"\\u25cf ON  CC\" : \"\\u25cb OFF\";\n        notify.update(liveToast, {\n            render: f(num(a[0]),3) + \" V   \" + f(num(a[1]),3) + \" A   \" + f(num(a[2]),2) + \" W   \" + state\n                + \"\\nVin \" + f(num(a[3]),2) + \" V   T \" + f(num(a[4]),1) + \" \\u00b0C\"\n                + (flags.length ? \"   \\u26a0 \" + flags.join(\" \") : \"\"),\n            autoClose: false\n        });\n        await new Promise(r=>setTimeout(r, INTERVAL_MS));\n    }\n    notify.update(liveToast, { render: \"DP100 Live stopped\", autoClose: 2000 });\n} catch(e) {\n    notify.update(liveToast, { render: \"DP100 Live failed: \" + e.message, autoClose: 5000, type: \"error\" });\n} finally {\n    connection.release();\n}\n"
+        },
+        "showInToolbar": true,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#00BCD4",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "cec94cd8-755d-502c-b8b9-27d321f794e6",
+        "name": "Output",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Output ------------------------------------------------------------------\nawait resetAndAcquire();\ntry {\n    var now = qts(await connection.query(\"OUTP?\")) === \"1\" ? \"ON\" : \"OFF\";\n    var vals = await input({\n        title: \"DP100  -  Output (now \" + now + \")\", size: \"small\",\n        fields: [{ name:\"out\", displayName:\"Output\", type:\"enum\",\n                   enumItems:[{id:\"ON\",label:\"On\"},{id:\"OFF\",label:\"Off\"}] }]\n    }, { out: now });\n    if (!vals) { notify.info(\"Cancelled\"); return; }\n    var e = await run(\"OUTP \" + vals.out);\n    var m = qts(await connection.query(\"OUTP?;:OUTP:MODE?\")).split(\";\");\n    if (e) notify.error(e);\n    else notify.info(\"DP100 output: \" + (m[0]===\"1\" ? \"ON\" : \"OFF\") + \"  \" + (m[1]||\"\"));\n} catch(e) { notify.error(\"Output failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": true,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#4CAF50",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "7dc0a104-e0a8-5694-84a8-c55c377590b3",
+        "name": "Presets",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Presets -----------------------------------------------------------------\n// *SAV n stores the active V/I/OVP/OCP into preset n; *RCL n makes it active.\n// Preset 0 is reserved by the DP100 for the PC link.  Recalling turns the\n// output OFF (the firmware may otherwise switch it on when leaving preset 0).\nawait resetAndAcquire();\ntry {\n    var items = [];\n    for (var n = 1; n <= 9; n++) items.push({ id:String(n), label:\"Preset \" + n });\n    var vals = await input({\n        title: \"DP100  -  Presets\", size: \"small\",\n        fields: [\n            { name:\"action\", displayName:\"Action\", type:\"enum\",\n              enumItems:[{id:\"RCL\",label:\"Recall (make active, output off)\"},\n                         {id:\"SAV\",label:\"Save active V/I/OVP/OCP into\"}] },\n            { name:\"n\", displayName:\"Preset\", type:\"enum\", enumItems: items }\n        ]\n    }, { action:\"RCL\", n:\"1\" });\n    if (!vals) { notify.info(\"Cancelled\"); return; }\n    var e = await run(\"*\" + vals.action + \" \" + vals.n);\n    if (e) { notify.error(e); return; }\n    var r = qts(await connection.query(\"APPL?;:VOLT:PROT?;:CURR:PROT?;:OUTP?\")).split(/[;,]/);\n    notify.info((vals.action===\"RCL\" ? \"Recalled\" : \"Saved\") + \" preset \" + vals.n + \":  \"\n        + f(num(r[0]),2) + \" V / \" + f(num(r[1]),3) + \" A   OVP \" + f(num(r[2]),2)\n        + \" V   OCP \" + f(num(r[3]),3) + \" A   output \" + (r[4]===\"1\" ? \"ON\" : \"OFF\"));\n} catch(e) { notify.error(\"Presets failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": true,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#9C27B0",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "71389990-f074-5b84-a827-63a4721c1fa1",
+        "name": "Logger",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 CSV logger (runs on the bridge host, not in EEZ Studio) --------------------\n// The path is on the machine running the bridge: C:\\... when the bridge runs\n// on this workstation, /home/... when it runs on the RPi.\nawait resetAndAcquire();\ntry {\n    if (qts(await connection.query(\"LOG:STAT?\")) === \"1\") {\n        var stop = await input({ title:\"DP100 Logger - running\", size:\"small\",\n            fields:[{name:\"a\",displayName:\"Action\",type:\"enum\",\n                     enumItems:[{id:\"stop\",label:\"Stop logging\"},{id:\"keep\",label:\"Keep running\"}]}]\n        }, { a:\"stop\" });\n        if (stop && stop.a === \"stop\") {\n            var es = await run(\"LOG:STOP\");\n            if (es) notify.error(es); else notify.info(\"DP100 logging stopped.\");\n        }\n        return;\n    }\n    var vals = await input({\n        title:\"DP100  -  Start CSV logging (file on the bridge host)\", size:\"medium\",\n        fields:[\n            {name:\"path\", displayName:\"File path\", type:\"string\"},\n            {name:\"interval\", displayName:\"Interval (s)\", type:\"number\", minValue:0.05},\n            {name:\"duration\", displayName:\"Duration (s, 0 = until stopped)\", type:\"number\", minValue:0}\n        ]\n    }, storage.getItem(\"dp100_log\", { path:\"dp100_log.csv\", interval:0.5, duration:0 }));\n    if (!vals) { notify.info(\"Cancelled\"); return; }\n    storage.setItem(\"dp100_log\", vals);\n    var p = String(vals.path).replace(/\"/g, \"\");\n    var e = await run('LOG:STAR \"' + p + '\",' + vals.interval + \",\" + vals.duration);\n    if (e) notify.error(\"Logger did not start: \" + e);\n    else notify.info(\"Logging \\u2192 \" + p + (vals.duration > 0 ? \"  (\" + vals.duration + \" s)\" : \"  (until stopped)\"));\n} catch(e) { notify.error(\"Logger failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": true,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#FF9800",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "9e62b1da-3a3e-5804-a21d-8642636e3222",
+        "name": "Output On",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Output ON ---------------------------------------------------------\nawait resetAndAcquire();\ntry {\n    var e = await run(\"OUTP ON\");\n    var m = qts(await connection.query(\"OUTP?;:OUTP:MODE?\")).split(\";\");\n    if (e) notify.error(e);\n    else notify.info(\"DP100 output: \" + (m[0]===\"1\" ? \"ON\" : \"OFF\") + \"  \" + (m[1]||\"\"));\n} catch(e) { notify.error(\"Output ON failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#4CAF50",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "c14bb42a-d723-52ff-8ba4-3db5106cc474",
+        "name": "Output Off",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Output OFF ---------------------------------------------------------\nawait resetAndAcquire();\ntry {\n    var e = await run(\"OUTP OFF\");\n    var m = qts(await connection.query(\"OUTP?;:OUTP:MODE?\")).split(\";\");\n    if (e) notify.error(e);\n    else notify.info(\"DP100 output: \" + (m[0]===\"1\" ? \"ON\" : \"OFF\") + \"  \" + (m[1]||\"\"));\n} catch(e) { notify.error(\"Output OFF failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#F44336",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "641c4b82-d90b-534a-b99e-be65042a3bc4",
+        "name": "Settings",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 System settings -----------------------------------------------------------\nawait resetAndAcquire();\ntry {\n    var r = qts(await connection.query(\"POW:PROT?;:SYST:TEMP:PROT?;:SYST:DISP:BRIG?;:SYST:BEEP:VOL?;:SYST:RPR?;:OUTP:PON:STAT?\")).split(\";\");\n    var vals = await input({\n        title:\"DP100  -  System settings\", size:\"small\",\n        fields:[\n            {name:\"opp\", displayName:\"OPP (W)\", type:\"number\", minValue:0, maxValue:105},\n            {name:\"otp\", displayName:\"OTP (\\u00b0C, 50-80)\", type:\"number\", minValue:50, maxValue:80},\n            {name:\"bl\",  displayName:\"Backlight (0-4)\", type:\"number\", minValue:0, maxValue:4},\n            {name:\"vol\", displayName:\"Beeper volume (0-4)\", type:\"number\", minValue:0, maxValue:4},\n            {name:\"rpr\", displayName:\"Reverse-connection protection\", type:\"boolean\", checkboxStyleSwitch:true},\n            {name:\"pon\", displayName:\"Output on at power-up\", type:\"boolean\", checkboxStyleSwitch:true}\n        ]\n    }, { opp:num(r[0]), otp:num(r[1]), bl:parseInt(r[2]), vol:parseInt(r[3]), rpr:r[4]===\"1\", pon:r[5]===\"1\" });\n    if (!vals) { notify.info(\"Cancelled\"); return; }\n    var e = await run(\"POW:PROT \" + vals.opp + \";:SYST:TEMP:PROT \" + vals.otp\n        + \";:SYST:DISP:BRIG \" + vals.bl + \";:SYST:BEEP:VOL \" + vals.vol\n        + \";:SYST:RPR \" + (vals.rpr ? \"ON\" : \"OFF\") + \";:OUTP:PON:STAT \" + (vals.pon ? \"ON\" : \"OFF\"));\n    if (e) notify.error(e); else notify.info(\"DP100 settings written.\");\n} catch(e) { notify.error(\"Settings failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#607D8B",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "1d8c4be0-fc51-5bbe-b884-6736f770f678",
+        "name": "Clear Protection",
+        "action": {
+          "type": "scpi-commands",
+          "data": "OUTP:PROT:CLE"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#795548",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "bf90ad2e-668c-5104-bcd5-a82159a4c5af",
+        "name": "Log Stop",
+        "action": {
+          "type": "scpi-commands",
+          "data": "LOG:STOP"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#FF9800",
+        "requiresConfirmation": false
+      },
+      {
+        "id": "bf5aafd5-3c00-568e-ac10-fde977e3a760",
+        "name": "Reset",
+        "action": {
+          "type": "scpi-commands",
+          "data": "*RST"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#795548",
+        "requiresConfirmation": true
+      },
+      {
+        "id": "54f3d0a6-bad2-588c-902c-394e02bb82bb",
+        "name": "Diag",
+        "action": {
+          "type": "javascript",
+          "data": "// -- Inject CSS: multi-line toast support (eez/docs/eez-live-toast-pattern.md) --\nif (!document.getElementById('alien-dp100-toast-fix')) {\n    var _s = document.createElement('style');\n    _s.id = 'alien-dp100-toast-fix';\n    _s.textContent = '.Toastify__toast-body{white-space:pre-line}';\n    document.head.appendChild(_s);\n}\n\nfunction qts(r){\n    if(r===null||r===undefined)return\"\";\n    if(typeof r===\"string\")return r.trim();\n    if(typeof r===\"number\")return String(r);\n    if(r.data){var t=new TextDecoder().decode(new Uint8Array(r.data));return t.trim();}\n    return String(r).trim();\n}\nasync function resetAndAcquire(){\n    try{connection.release();}catch(e){}\n    await new Promise(r=>setTimeout(r,400));\n    await connection.acquire(true);\n}\n// SCPI: commands never reply; errors are queued.  Appending SYST:ERR:ALL?\n// makes a command one round trip that also returns what went wrong.\nasync function run(cmd){\n    var e = qts(await connection.query(cmd + \";:SYST:ERR:ALL?\"));\n    return e.indexOf(\"+0,\") === 0 ? \"\" : e;\n}\nfunction num(s){ var v = parseFloat(s); return (isFinite(v) && Math.abs(v) < 9e37) ? v : NaN; }\nfunction f(v, d){ return isNaN(v) ? \"---\" : v.toFixed(d); }\n\n// -- DP100 Diagnostic ------------------------------------------------------------------\nawait resetAndAcquire();\ntry {\n    notify.info(\"IDN: \" + qts(await connection.query(\"*IDN?\")));\n    var a = qts(await connection.query(\"SYST:MEAS? INP;:SYST:MEAS? VOM;:SYST:MEAS? USB;:SYST:MEAS:TEMP? 1;:SYST:MEAS:TEMP? 2;:OUTP:MODE?;:STAT:QUES:COND?\")).split(\";\");\n    notify.info(\"Vin \" + f(num(a[0]),3) + \" V   VoMax \" + f(num(a[1]),3) + \" V   5V rail \" + f(num(a[2]),3) + \" V\"\n        + \"\\nT1 \" + f(num(a[3]),1) + \" \\u00b0C   T2 \" + f(num(a[4]),1) + \" \\u00b0C   mode \" + a[5] + \"   QUES \" + a[6]);\n    var s = qts(await connection.query(\"APPL?;:OUTP?;:VOLT:PROT?;:CURR:PROT?;:POW:PROT?\")).split(/[;,]/);\n    notify.info(\"Set \" + f(num(s[0]),3) + \" V / \" + f(num(s[1]),3) + \" A   output \" + (s[2]===\"1\"?\"ON\":\"OFF\")\n        + \"\\nOVP \" + f(num(s[3]),2) + \" V   OCP \" + f(num(s[4]),3) + \" A   OPP \" + f(num(s[5]),1) + \" W\");\n    var e = qts(await connection.query(\"SYST:ERR:ALL?\"));\n    notify.info(\"Error queue: \" + e);\n} catch(e) { notify.error(\"Diag failed: \" + e.message); }\nfinally { connection.release(); }\n"
+        },
+        "showInToolbar": false,
+        "toolbarButtonPosition": 0,
+        "toolbarButtonColor": "#9E9E9E",
+        "requiresConfirmation": false
+      }
+    ]
+  }
+}

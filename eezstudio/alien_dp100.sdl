@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScpiDefinition xmlns="http://www.agilent.com/schemas/SCPIDL/2008" documentVersion="1.0" friendlyName="ALIENTEK DP100" schemaVersion="1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.agilent.com/schemas/SCPIDL/2008 ScpiDefinitionLanguage.xsd">
+    <SubsystemNode mnemonic="*">
+        <CommandNode mnemonic="IDN" isQuery="true"/>
+        <CommandNode mnemonic="RST"/>
+        <CommandNode mnemonic="CLS"/>
+        <CommandNode mnemonic="ESE"/>
+        <CommandNode mnemonic="ESE" isQuery="true"/>
+        <CommandNode mnemonic="ESR" isQuery="true"/>
+        <CommandNode mnemonic="SRE"/>
+        <CommandNode mnemonic="SRE" isQuery="true"/>
+        <CommandNode mnemonic="STB" isQuery="true"/>
+        <CommandNode mnemonic="OPC"/>
+        <CommandNode mnemonic="OPC" isQuery="true"/>
+        <CommandNode mnemonic="WAI"/>
+        <CommandNode mnemonic="TST" isQuery="true"/>
+        <CommandNode mnemonic="SAV"/>
+        <CommandNode mnemonic="RCL"/>
+        <CommandNode mnemonic="OPT" isQuery="true"/>
+    </SubsystemNode>
+    <CommandNode mnemonic="[SOURce:]VOLTage[:LEVel][:IMMediate][:AMPLitude]"/>
+    <QueryNode mnemonic="[SOURce:]VOLTage[:LEVel][:IMMediate][:AMPLitude]"/>
+    <CommandNode mnemonic="[SOURce:]CURRent[:LEVel][:IMMediate][:AMPLitude]"/>
+    <QueryNode mnemonic="[SOURce:]CURRent[:LEVel][:IMMediate][:AMPLitude]"/>
+    <CommandNode mnemonic="[SOURce:]VOLTage:PROTection[:LEVel]"/>
+    <QueryNode mnemonic="[SOURce:]VOLTage:PROTection[:LEVel]"/>
+    <CommandNode mnemonic="[SOURce:]CURRent:PROTection[:LEVel]"/>
+    <QueryNode mnemonic="[SOURce:]CURRent:PROTection[:LEVel]"/>
+    <CommandNode mnemonic="[SOURce:]POWer:PROTection[:LEVel]"/>
+    <QueryNode mnemonic="[SOURce:]POWer:PROTection[:LEVel]"/>
+    <CommandNode mnemonic="[SOURce:]VOLTage:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]VOLTage:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]VOLTage:PROTection:TRIPped"/>
+    <CommandNode mnemonic="[SOURce:]VOLTage:PROTection:CLEar"/>
+    <CommandNode mnemonic="[SOURce:]CURRent:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]CURRent:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]CURRent:PROTection:TRIPped"/>
+    <CommandNode mnemonic="[SOURce:]CURRent:PROTection:CLEar"/>
+    <CommandNode mnemonic="[SOURce:]POWer:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]POWer:PROTection:STATe"/>
+    <QueryNode mnemonic="[SOURce:]POWer:PROTection:TRIPped"/>
+    <CommandNode mnemonic="[SOURce:]POWer:PROTection:CLEar"/>
+    <CommandNode mnemonic="APPLy"/>
+    <QueryNode mnemonic="APPLy"/>
+    <CommandNode mnemonic="OUTPut[:STATe]"/>
+    <QueryNode mnemonic="OUTPut[:STATe]"/>
+    <QueryNode mnemonic="OUTPut:MODE"/>
+    <CommandNode mnemonic="OUTPut:PROTection:CLEar"/>
+    <CommandNode mnemonic="OUTPut:PON:STATe"/>
+    <QueryNode mnemonic="OUTPut:PON:STATe"/>
+    <QueryNode mnemonic="MEASure[:SCALar][:VOLTage][:DC]"/>
+    <QueryNode mnemonic="MEASure[:SCALar]:CURRent[:DC]"/>
+    <QueryNode mnemonic="MEASure[:SCALar]:POWer[:DC]"/>
+    <QueryNode mnemonic="FETCh[:SCALar][:VOLTage][:DC]"/>
+    <QueryNode mnemonic="FETCh[:SCALar]:CURRent[:DC]"/>
+    <QueryNode mnemonic="FETCh[:SCALar]:POWer[:DC]"/>
+    <QueryNode mnemonic="SYSTem:MEASure[:SCALar][:VOLTage][:DC]"/>
+    <QueryNode mnemonic="SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]"/>
+    <CommandNode mnemonic="SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]"/>
+    <QueryNode mnemonic="SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]"/>
+    <QueryNode mnemonic="SYSTem:TEMPerature:PROTection:TRIPped"/>
+    <CommandNode mnemonic="SYSTem:BEEPer:VOLume"/>
+    <QueryNode mnemonic="SYSTem:BEEPer:VOLume"/>
+    <CommandNode mnemonic="SYSTem:DISPlay:BRIGhtness"/>
+    <QueryNode mnemonic="SYSTem:DISPlay:BRIGhtness"/>
+    <CommandNode mnemonic="SYSTem:RPRotection[:STATe]"/>
+    <QueryNode mnemonic="SYSTem:RPRotection[:STATe]"/>
+    <CommandNode mnemonic="SYSTem:REMote"/>
+    <CommandNode mnemonic="SYSTem:LOCal"/>
+    <CommandNode mnemonic="SYSTem:RWLock"/>
+    <QueryNode mnemonic="SYSTem:INFormation"/>
+    <QueryNode mnemonic="MEMory:NSTates"/>
+    <CommandNode mnemonic="LOG:STARt"/>
+    <CommandNode mnemonic="LOG:STOP"/>
+    <QueryNode mnemonic="LOG:STATe"/>
+</ScpiDefinition>

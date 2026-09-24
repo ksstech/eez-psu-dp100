@@ -1,0 +1,35 @@
+# /etc/udev/rules.d/99-alien-dp100.rules
+#
+# ALIENTEK DP100 (ATK-MDP100) — USB HID device: VID 2e3c PID af01
+# (read from the unit: manufacturer "ALIENTEK", product "ATK-MDP100")
+#
+# This file does three things:
+#   1. Disables USB autosuspend so the DP100 stays responsive after long idle
+#      periods (eez/docs/bridge-reliability-patterns.md, pattern 1).
+#   2. Creates a stable /dev/alien-dp100 symlink to whichever /dev/hidrawN the
+#      kernel assigns, immune to renumbering on hub replug / reboot (pattern 2).
+#   3. Makes the hidraw node readable/writable by group plugdev — hidraw nodes
+#      are root-only by default, and the bridge runs as an ordinary user.
+#
+# The PC link is the DP100's USB-A port in USBD mode (A-to-A cable), not the
+# USB-C port, which is power input only.
+#
+# Installation (alien-dp100-install.sh does this):
+#   sudo cp 99-alien-dp100.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger
+#   ls -la /dev/alien-dp100            # -> hidrawN
+#
+# Verify VID:PID if hardware is ever swapped:
+#   lsusb | grep -i 2e3c
+#
+# VirtualHere: if the host also runs VirtualHere, exclude the DP100 there or
+# the two will fight over it — IgnoredDevices=2e3c/af01 (pattern 12).
+
+# Rule 1: autosuspend off when the USB device is added
+ACTION=="add", SUBSYSTEM=="usb", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="af01", \
+    ATTR{power/control}="on"
+
+# Rules 2 + 3: stable symlink and group access for the hidraw node
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="af01", \
+    MODE="0660", GROUP="plugdev", SYMLINK+="alien-dp100"

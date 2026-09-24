@@ -1,0 +1,2 @@
+# No third-party dependencies: the DP100 driver talks USB HID through the
+# standard library only (Linux hidraw via os, Windows hid.dll via ctypes).

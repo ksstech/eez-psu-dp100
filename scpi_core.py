@@ -493,8 +493,20 @@ MAX_LINE = 4096     # bytes; a longer unterminated message -> -363
 def serve_tcp(bridge, host: str, port: int, tag: str = '[Bridge]'):
     """Accept clients forever.  bridge must provide .lock, .dispatch(line) -> str,
     .eng (ScpiEngine) and .disconnect().  Returns on Ctrl-C."""
+    import signal
     import socket
     import threading
+
+    # systemd stops services with SIGTERM, which by default ends Python without
+    # running the finally-block below -- a BLE link was then left open with no
+    # owner (seen with the EL15).  Treat SIGTERM like Ctrl-C so the bridge's
+    # disconnect() always runs.
+    def _sigterm(signum, frame):
+        raise KeyboardInterrupt
+    try:
+        signal.signal(signal.SIGTERM, _sigterm)
+    except (ValueError, AttributeError):     # not the main thread / no SIGTERM
+        pass
 
     def handle(conn, addr):
         print(f'{tag} Client connected: {addr[0]}:{addr[1]}', flush=True)
@@ -562,7 +574,7 @@ def serve_tcp(bridge, host: str, port: int, tag: str = '[Bridge]'):
                 continue
             threading.Thread(target=handle, args=(conn, addr), daemon=True).start()
     except KeyboardInterrupt:
-        print(f'\n{tag} Ctrl-C received, shutting down...', flush=True)
+        print(f'\n{tag} Stop requested (Ctrl-C or SIGTERM), shutting down...', flush=True)
     finally:
         srv.close()
         bridge.disconnect()

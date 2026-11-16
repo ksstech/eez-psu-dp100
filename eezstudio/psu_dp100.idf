@@ -3,5 +3,5 @@
     <ErrorHandling>
         <ErrorQuery command="SYSTem:ERRor?"/>
     </ErrorHandling>
-    <File name="alien_dp100.sdl" type="sdl"/>
+    <File name="psu_dp100.sdl" type="sdl"/>
 </ScpiConfigurations>

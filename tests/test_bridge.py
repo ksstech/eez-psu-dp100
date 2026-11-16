@@ -1,4 +1,4 @@
-"""Offline tests for alien_dp100_bridge.py against a simulated DP100.
+"""Offline tests for psu_dp100_bridge.py against a simulated DP100.
 
 Covers the paths hardware on a bench cannot easily exercise on demand:
 device unplugged, faults latching into STATus:QUEStionable, readback
@@ -10,8 +10,8 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-import alien_dp100_bridge as br
-from alien_dp100_driver import Dp100Error
+import psu_dp100_bridge as br
+from psu_dp100_driver import Dp100Error
 
 
 class FakeDp100:

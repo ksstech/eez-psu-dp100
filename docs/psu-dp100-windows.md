@@ -20,9 +20,9 @@ Get-PnpDevice -PresentOnly | Where-Object InstanceId -match 'VID_2E3C&PID_AF01' 
 
 ## Run
 
-Double-click `alien-dp100-bridge.bat`, or (WORKSTATION / PowerShell):
+Double-click `psu-dp100-bridge.bat`, or (WORKSTATION / PowerShell):
 ```powershell
-python "C:\path\to\eez-alien-dp100\alien_dp100_bridge.py" --host 127.0.0.1
+python "C:\path\to\eez-psu-dp100\psu_dp100_bridge.py" --host 127.0.0.1
 ```
 Expected output:
 ```
@@ -34,12 +34,12 @@ Expected output:
 
 Read-only check without the bridge (WORKSTATION / PowerShell):
 ```powershell
-python "C:\path\to\eez-alien-dp100\alien_dp100_driver.py"
+python "C:\path\to\eez-psu-dp100\psu_dp100_driver.py"
 ```
 
 ## EEZ Studio
 
-1. Build or download `alien-dp100-X.Y.Z.zip`, then install it: Extensions
+1. Build or download `psu-dp100-X.Y.Z.zip`, then install it: Extensions
    Manager → ☰ → Install Extension.
 2. Add instrument → **ALIENTEK DP100** → Ethernet → `127.0.0.1`, port `5026`.
 3. Connect. The toolbar has **Configure**, **Live**, **Output**, **Presets**

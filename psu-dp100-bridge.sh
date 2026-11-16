@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-#  alien-dp100-bridge.sh  —  Manual/debug launcher for alien_dp100_bridge.py
-#  For production use the systemd service:  sudo systemctl start alien-dp100-bridge
+#  psu-dp100-bridge.sh  —  Manual/debug launcher for psu_dp100_bridge.py
+#  For production use the systemd service:  sudo systemctl start psu-dp100-bridge
 # ─────────────────────────────────────────────────────────────────────────────
-DEVICE="/dev/alien-dp100"      # udev symlink — see 99-alien-dp100.rules
+DEVICE="/dev/psu-dp100"      # udev symlink — see 99-psu-dp100.rules
 TCP_PORT="5026"
 BIND_HOST="0.0.0.0"            # 127.0.0.1 = this host only
 
@@ -17,4 +17,4 @@ elif [ ! -r "$DEVICE" ] || [ ! -w "$DEVICE" ]; then
     exit 1
 fi
 
-exec python3 "$SCRIPT_DIR/alien_dp100_bridge.py" --port "$DEVICE" --host "$BIND_HOST" --tcp-port "$TCP_PORT"
+exec python3 "$SCRIPT_DIR/psu_dp100_bridge.py" --port "$DEVICE" --host "$BIND_HOST" --tcp-port "$TCP_PORT"

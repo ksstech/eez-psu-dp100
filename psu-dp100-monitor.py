@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-alien-dp100-monitor.py  —  Health check for the ALIENTEK DP100 bridge stack
+psu-dp100-monitor.py  —  Health check for the ALIENTEK DP100 bridge stack
 
 Tests the stack end to end and logs pass/fail per stage (syslog on Linux,
 console everywhere).  Stops at the first failure.
 
-  1. device   — /dev/alien-dp100 exists (Linux only; skipped with --no-device)
+  1. device   — /dev/psu-dp100 exists (Linux only; skipped with --no-device)
   2. tcp      — TCP connect to the bridge
   3. idn      — *IDN? starts with ALIENTEK,DP100
   4. reading  — MEAS:VOLT?;CURR?;:SYST:MEAS? INP;:STAT:QUES:COND? returns numbers
@@ -19,9 +19,9 @@ correctly returns nothing while the DP100 is unplugged, which would shift
 the reply fields.
 
 Usage:
-  python3 alien-dp100-monitor.py                       # bridge on this host, port 5026
-  python3 alien-dp100-monitor.py --host 192.168.1.6    # remote bridge (skips stage 1)
-  python3 alien-dp100-monitor.py --quiet               # syslog only (systemd timer)
+  python3 psu-dp100-monitor.py                       # bridge on this host, port 5026
+  python3 psu-dp100-monitor.py --host 192.168.1.6    # remote bridge (skips stage 1)
+  python3 psu-dp100-monitor.py --quiet               # syslog only (systemd timer)
 Exit code 0 = all stages passed, 1 = a stage failed.
 """
 
@@ -31,8 +31,8 @@ import socket
 import sys
 import time
 
-DEVICE = '/dev/alien-dp100'
-TAG = 'alien-dp100-monitor'
+DEVICE = '/dev/psu-dp100'
+TAG = 'psu-dp100-monitor'
 QUES_LINK = 0x1000
 
 try:
@@ -117,7 +117,7 @@ def main():
     p.add_argument('--host', default='127.0.0.1')
     p.add_argument('--port', type=int, default=5026)
     p.add_argument('--timeout', type=float, default=5.0)
-    p.add_argument('--no-device', action='store_true', help='skip the /dev/alien-dp100 check')
+    p.add_argument('--no-device', action='store_true', help='skip the /dev/psu-dp100 check')
     p.add_argument('--quiet', '-q', action='store_true', help='syslog only')
     a = p.parse_args()
     _quiet = a.quiet

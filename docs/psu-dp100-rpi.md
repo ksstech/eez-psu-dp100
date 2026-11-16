@@ -4,9 +4,9 @@ Hosts the DP100 on the RPi 5 (`vh-rp5`, 192.168.1.6) next to the EA PS2000B
 bridge, so any machine on the LAN can reach it at `192.168.1.6:5026`.
 
 ```
-DP100 USB-A (USBD mode) ──A-A cable──► RPi 5  /dev/alien-dp100 -> /dev/hidrawN
-                                         └─ alien-dp100-bridge.service  (TCP 5026)
-                                         └─ alien-dp100-monitor.timer   (every 30 min)
+DP100 USB-A (USBD mode) ──A-A cable──► RPi 5  /dev/psu-dp100 -> /dev/hidrawN
+                                         └─ psu-dp100-bridge.service  (TCP 5026)
+                                         └─ psu-dp100-monitor.timer   (every 30 min)
 EA PS2000B ────────────── USB ────────► RPi 5  /dev/ea-ps2k-port (TCP 5025, unchanged)
 ```
 
@@ -30,13 +30,13 @@ Expect `ID 2e3c:af01`.
 
 Copy this repo to the RPi (git clone or scp), then (HOST / bash):
 ```bash
-bash ~/eez-alien-dp100/alien-dp100-install.sh
+bash ~/eez-psu-dp100/psu-dp100-install.sh
 ```
 The installer:
-- copies the files to `/opt/alien-dp100/`;
-- installs `99-alien-dp100.rules` (stable `/dev/alien-dp100`, group
+- copies the files to `/opt/psu-dp100/`;
+- installs `99-psu-dp100.rules` (stable `/dev/psu-dp100`, group
   `plugdev`, autosuspend off);
-- enables and restarts `alien-dp100-bridge` and the health-check timer;
+- enables and restarts `psu-dp100-bridge` and the health-check timer;
 - finishes with an `*IDN?` smoke test.
 
 No pip packages are needed: the driver uses only the standard library.
@@ -45,7 +45,7 @@ No pip packages are needed: the driver uses only the standard library.
 
 (HOST / bash)
 ```bash
-python3 /opt/alien-dp100/alien-dp100-monitor.py
+python3 /opt/psu-dp100/psu-dp100-monitor.py
 ```
 All stages should read PASS.
 
@@ -58,10 +58,10 @@ python -c "import socket;s=socket.create_connection(('192.168.1.6',5026),5);s.se
 
 (HOST / bash)
 ```bash
-sudo systemctl status alien-dp100-bridge
-sudo journalctl -u alien-dp100-bridge -f
-sudo systemctl restart alien-dp100-bridge
-journalctl -t alien-dp100-monitor -n 20 --no-pager
+sudo systemctl status psu-dp100-bridge
+sudo journalctl -u psu-dp100-bridge -f
+sudo systemctl restart psu-dp100-bridge
+journalctl -t psu-dp100-monitor -n 20 --no-pager
 ```
 
 ## VirtualHere
@@ -82,7 +82,7 @@ On vh-rp5 this is `/usr/local/etc/virtualhere/config.ini`, and line 6 reads
 
 | Symptom | Check |
 |---|---|
-| `/dev/alien-dp100` missing | `lsusb` shows no `2e3c:af01`: the USB-A port is in USBH mode, or the cable/port is wrong. If `lsusb` does show it, run `sudo udevadm trigger`. |
+| `/dev/psu-dp100` missing | `lsusb` shows no `2e3c:af01`: the USB-A port is in USBH mode, or the cable/port is wrong. If `lsusb` does show it, run `sudo udevadm trigger`. |
 | `Permission denied` on `/dev/hidrawN` | udev rule not installed, or the user isn't in `plugdev` (`id`). Log in again after `usermod`. |
 | `MEAS?` → `9.91E+37`, `SYST:ERR?` → `-241` | Bridge running, DP100 not connected. The watchdog reconnects within about 5 s of the device appearing. |
 | `OUTP ON` → `-221 … refused` | No input supply (UVP). Check `SYST:MEAS? INP`. |

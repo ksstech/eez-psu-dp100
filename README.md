@@ -1,4 +1,4 @@
-# eez-alien-dp100
+# eez-psu-dp100
 
 USB-HID driver, standard-SCPI LAN bridge and EEZ Studio extension for the
 **ALIENTEK DP100** (ATK-MDP100) digital power supply — 0–30 V / 0–5 A /
@@ -22,11 +22,11 @@ the command set here is real SCPI-1999, not a SCPI-like dialect
 DP100  USB-A port in USBD mode  ──A-A cable──►  host (RPi or workstation)
      │   USB HID 2E3C:AF01, 64-byte reports, CRC-16/MODBUS frames
      ▼
-alien_dp100_driver.py  ── AlienDp100: framing, typed accessors, presets,
+psu_dp100_driver.py  ── AlienDp100: framing, typed accessors, presets,
      │                    system settings, CSV logging, thread-safe, reconnectable.
      │                    Standard library only (Linux hidraw / Windows hid.dll)
      ▼
-alien_dp100_bridge.py  ── Dp100Bridge: SCPI command table on scpi_core.py
+psu_dp100_bridge.py  ── Dp100Bridge: SCPI command table on scpi_core.py
      │                    (parser, error queue, IEEE 488.2 status model, TCP server),
      │                    watchdog thread for reconnect + status latching
      ▼  TCP 5026, newline-terminated SCPI
@@ -47,20 +47,20 @@ networking code, and the bridge adds nothing that EEZ Studio needs specially.
 
 | Path | Purpose |
 |---|---|
-| `alien_dp100_driver.py` | `AlienDp100` driver. USB HID transport (Linux hidraw / Windows `hid.dll`), protocol, presets, system settings, CSV logging. Run it directly for a read-only smoke test. |
-| `alien_dp100_bridge.py` | SCPI bridge: `Dp100Bridge` + `main()`. `--write-sdl` regenerates the EEZ Studio command catalogue from the live command table. |
+| `psu_dp100_driver.py` | `AlienDp100` driver. USB HID transport (Linux hidraw / Windows `hid.dll`), protocol, presets, system settings, CSV logging. Run it directly for a read-only smoke test. |
+| `psu_dp100_bridge.py` | SCPI bridge: `Dp100Bridge` + `main()`. `--write-sdl` regenerates the EEZ Studio command catalogue from the live command table. |
 | `scpi_core.py` | Shared SCPI-1999 parser, error queue, 488.2 status model and raw-socket server. **Identical copy** in eez-alien-el15; change one, copy to the other. |
-| `alien-dp100-monitor.py` | Health check: device node → TCP → `*IDN?` → reading → error queue. Uses syslog on Linux. |
-| `alien-dp100-install.sh` | One-shot RPi installer: files, udev rule, systemd service and timer, smoke test. Safe to re-run. |
-| `alien-dp100-bridge.sh` / `.bat` | Manual launchers for Linux and Windows. |
-| `99-alien-dp100.rules` | udev: stable `/dev/alien-dp100`, `plugdev` access, USB autosuspend off. |
-| `alien-dp100-bridge.service`, `alien-dp100-monitor.{service,timer}` | systemd units. |
+| `psu-dp100-monitor.py` | Health check: device node → TCP → `*IDN?` → reading → error queue. Uses syslog on Linux. |
+| `psu-dp100-install.sh` | One-shot RPi installer: files, udev rule, systemd service and timer, smoke test. Safe to re-run. |
+| `psu-dp100-bridge.sh` / `.bat` | Manual launchers for Linux and Windows. |
+| `99-psu-dp100.rules` | udev: stable `/dev/psu-dp100`, `plugdev` access, USB autosuspend off. |
+| `psu-dp100-bridge.service`, `psu-dp100-monitor.{service,timer}` | systemd units. |
 | `eezstudio/` | EEZ Studio extension: `package.json` (shortcuts), `.idf`, generated `.sdl`, `image.png`. |
 | `build-extension-zip.py` | Builds the release zip. Verbatim copy of the family script. |
 | `tests/` | `unittest` suites for the SCPI engine and the bridge (simulated DP100). Standard library only. |
 | `docs/protocol.md` | The DP100 USB protocol, with per-fact sources and what was verified on hardware. |
 | `docs/scpi-reference.md` | Every SCPI command, with the reasoning and sources behind the command set. |
-| `docs/alien-dp100-rpi.md`, `docs/alien-dp100-windows.md` | Deployment guides. |
+| `docs/psu-dp100-rpi.md`, `docs/psu-dp100-windows.md` | Deployment guides. |
 | `docs/DP100 Digital Power User Manual V1.2.pdf` | ALIENTEK's manual. |
 
 Cross-instrument patterns (toast, `qts()`, bridge reliability) live in
@@ -70,17 +70,17 @@ Cross-instrument patterns (toast, `qts()`, bridge reliability) live in
 
 **Windows workstation**, with the DP100 on this PC's USB (WORKSTATION / PowerShell):
 ```powershell
-python "C:\path\to\eez-alien-dp100\alien_dp100_bridge.py" --host 127.0.0.1
+python "C:\path\to\eez-psu-dp100\psu_dp100_bridge.py" --host 127.0.0.1
 ```
 The DP100 is found automatically by VID:PID, so there is no COM port to set.
 No `pip install` is needed either.
 
 **Raspberry Pi** (HOST / bash, run from a checkout of this repo):
 ```bash
-bash alien-dp100-install.sh
+bash psu-dp100-install.sh
 ```
 
-**EEZ Studio**: install `alien-dp100-X.Y.Z.zip` (see
+**EEZ Studio**: install `psu-dp100-X.Y.Z.zip` (see
 [installing-extensions](https://github.com/ksstech/eez/blob/main/docs/installing-extensions.md)),
 then *Add instrument → ALIENTEK DP100 → Ethernet → host, port 5026*.
 
@@ -137,7 +137,7 @@ pyvisa: `rm.open_resource("TCPIP::192.168.1.6::5026::SOCKET", read_termination="
 
 Direct Python, without the bridge (the driver is standard library only):
 ```python
-from alien_dp100_driver import AlienDp100
+from psu_dp100_driver import AlienDp100
 with AlienDp100() as ps:                  # 'auto' = find by VID:PID
     ps.configure(5.0, 0.5, output_on=True)
     print(ps.get_actual())
@@ -186,12 +186,12 @@ each is written, and the simulated-device tests cover the bridge logic.
 
 Run the tests (WORKSTATION / PowerShell):
 ```powershell
-python -m unittest discover -s "C:\path\to\eez-alien-dp100\tests"
+python -m unittest discover -s "C:\path\to\eez-psu-dp100\tests"
 ```
 The bridge and the extension version independently, as in eez-ea-ps2k:
-- **Bridge**: `__version__` in `alien_dp100_bridge.py`; tag `bridge-vX.Y.Z`.
+- **Bridge**: `__version__` in `psu_dp100_bridge.py`; tag `bridge-vX.Y.Z`.
 - **Extension**: `version` in `eezstudio/package.json`. Before each release:
-  1. Run `python alien_dp100_bridge.py --write-sdl eezstudio/alien_dp100.sdl` if commands changed.
+  1. Run `python psu_dp100_bridge.py --write-sdl eezstudio/psu_dp100.sdl` if commands changed.
   2. Run `node ../tools/check-shortcuts.js eezstudio/package.json`.
   3. Build with `python build-extension-zip.py`.
   4. Tag `vX.Y.Z`.

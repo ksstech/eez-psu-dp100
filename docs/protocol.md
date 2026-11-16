@@ -1,6 +1,6 @@
 # ALIENTEK DP100 USB protocol
 
-The DP100's host protocol, as implemented by `alien_dp100_driver.py`. ALIENTEK
+The DP100's host protocol, as implemented by `psu_dp100_driver.py`. ALIENTEK
 publishes no protocol document, so everything here comes from the sources
 below. Each fact names its source.
 

@@ -1,7 +1,7 @@
 # DP100 bridge — SCPI command reference
 
-Every command `alien_dp100_bridge.py` implements, and why the set has this
-shape. The command catalogue EEZ Studio shows (`eezstudio/alien_dp100.sdl`)
+Every command `psu_dp100_bridge.py` implements, and why the set has this
+shape. The command catalogue EEZ Studio shows (`eezstudio/psu_dp100.sdl`)
 is generated from the same table, so the two cannot drift.
 
 Written for engineers scripting the DP100 over the LAN (EEZ Studio, pyvisa,

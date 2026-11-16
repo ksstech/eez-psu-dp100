@@ -1,0 +1,16 @@
+# /etc/systemd/system/psu-dp100-monitor.timer
+#
+# Runs psu-dp100-monitor.service 5 minutes after boot, then every 30 minutes.
+
+[Unit]
+Description=ALIENTEK DP100 Bridge Health Check Timer
+Requires=psu-dp100-monitor.service
+
+[Timer]
+OnBootSec=5min
+OnCalendar=*:0/30
+Unit=psu-dp100-monitor.service
+Persistent=true
+
+[Install]
+WantedBy=timers.target

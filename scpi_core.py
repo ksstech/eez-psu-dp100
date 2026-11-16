@@ -1,7 +1,7 @@
 """
 scpi_core.py  —  Minimal SCPI-1999 parser/dispatcher + IEEE 488.2 status model
 
-Shared, verbatim, by every bridge in this family (eez-alien-dp100,
+Shared, verbatim, by every bridge in this family (eez-psu-dp100,
 eez-alien-el15).  There is no package both repos could import from without
 one depending on the other, so each carries its own copy — edit it in one
 repo, copy it to the other unchanged (compare with: git diff --no-index).

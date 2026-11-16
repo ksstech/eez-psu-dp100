@@ -1,17 +1,17 @@
 """
-alien_dp100_bridge.py  —  SCPI-over-TCP bridge for the ALIENTEK DP100
+psu_dp100_bridge.py  —  SCPI-over-TCP bridge for the ALIENTEK DP100
 
 Runs a raw-socket SCPI server (newline-terminated, like any LAN instrument on
 port 5025).  EEZ Studio, pyvisa (TCPIP::host::port::SOCKET), netcat or a test
 harness connect and speak standard SCPI; the bridge drives the DP100 over USB
-HID through alien_dp100_driver.py.
+HID through psu_dp100_driver.py.
 
 Deployment modes
 ────────────────
   Workstation (Windows), DP100 on this machine's USB:
-      python alien_dp100_bridge.py --host 127.0.0.1
+      python psu_dp100_bridge.py --host 127.0.0.1
   LAN server (RPi), reachable by the workstation:
-      python3 alien_dp100_bridge.py --port /dev/alien-dp100 --host 0.0.0.0 --tcp-port 5026
+      python3 psu_dp100_bridge.py --port /dev/psu-dp100 --host 0.0.0.0 --tcp-port 5026
 
 Command set
 ───────────
@@ -65,8 +65,8 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import alien_dp100_driver as drv
-from alien_dp100_driver import AlienDp100, Dp100Error
+import psu_dp100_driver as drv
+from psu_dp100_driver import AlienDp100, Dp100Error
 from scpi_core import ScpiEngine, ScpiError, num, boolean, choice, string, nparams, serve_tcp
 
 _RECONNECT_COOLDOWN = 5.0     # s between reconnect attempts
@@ -452,7 +452,7 @@ def main():
     parser = argparse.ArgumentParser(description='SCPI-over-TCP bridge for the ALIENTEK DP100',
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--port', '-s', default='auto', metavar='DEV',
-                        help="HID device: 'auto' (by VID:PID), /dev/alien-dp100, /dev/hidrawN, "
+                        help="HID device: 'auto' (by VID:PID), /dev/psu-dp100, /dev/hidrawN, "
                              'or a Windows HID path')
     parser.add_argument('--tcp-port', '-p', type=int, default=5026, metavar='PORT',
                         help='TCP port to listen on')

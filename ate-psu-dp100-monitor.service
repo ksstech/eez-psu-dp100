@@ -1,17 +1,17 @@
-# /etc/systemd/system/psu-dp100-monitor.service
+# /etc/systemd/system/ate-psu-dp100-monitor.service
 #
-# ALIENTEK DP100 bridge health check — oneshot, triggered by psu-dp100-monitor.timer
+# ALIENTEK DP100 bridge health check — oneshot, triggered by ate-psu-dp100-monitor.timer
 # Results go to syslog under tag 'psu-dp100-monitor':
 #   journalctl -t psu-dp100-monitor -n 50 --no-pager
 
 [Unit]
 Description=ALIENTEK DP100 Bridge Health Check
-After=network.target psu-dp100-bridge.service
+After=network.target ate-psu-dp100-bridge.service
 
 [Service]
 Type=oneshot
 User=vh
-ExecStart=/usr/bin/python3 /opt/psu-dp100/psu-dp100-monitor.py --quiet
+ExecStart=/usr/bin/python3 /opt/ate-psu-dp100/psu-dp100-monitor.py --quiet
 # Exit code 1 = health check failed: logged, not treated as a crash
 SuccessExitStatus=0 1
 StandardOutput=journal

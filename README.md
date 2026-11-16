@@ -53,8 +53,8 @@ networking code, and the bridge adds nothing that EEZ Studio needs specially.
 | `psu-dp100-monitor.py` | Health check: device node → TCP → `*IDN?` → reading → error queue. Uses syslog on Linux. |
 | `psu-dp100-install.sh` | One-shot RPi installer: files, udev rule, systemd service and timer, smoke test. Safe to re-run. |
 | `psu-dp100-bridge.sh` / `.bat` | Manual launchers for Linux and Windows. |
-| `99-psu-dp100.rules` | udev: stable `/dev/psu-dp100`, `plugdev` access, USB autosuspend off. |
-| `psu-dp100-bridge.service`, `psu-dp100-monitor.{service,timer}` | systemd units. |
+| `99-ate-psu-dp100.rules` | udev: stable `/dev/ate-psu-dp100`, `plugdev` access, USB autosuspend off. |
+| `ate-psu-dp100-bridge.service`, `psu-dp100-monitor.{service,timer}` | systemd units. |
 | `eezstudio/` | EEZ Studio extension: `package.json` (shortcuts), `.idf`, generated `.sdl`, `image.png`. |
 | `build-extension-zip.py` | Builds the release zip. Verbatim copy of the family script. |
 | `tests/` | `unittest` suites for the SCPI engine and the bridge (simulated DP100). Standard library only. |

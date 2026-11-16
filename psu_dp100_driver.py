@@ -7,7 +7,7 @@ psu_dp100_driver.py  —  Driver for the ALIENTEK DP100 (ATK-MDP100) USB power s
 
 Transport: USB HID, VID 0x2E3C PID 0xAF01, vendor usage page, 64-byte input
 and output reports, no report IDs.  Standard library only:
-  Linux   — /dev/hidrawN (or the udev symlink /dev/psu-dp100) via os.read/os.write
+  Linux   — /dev/hidrawN (or the udev symlink /dev/ate-psu-dp100) via os.read/os.write
   Windows — hid.dll + kernel32 via ctypes (overlapped I/O for timeouts)
 No hidapi / pyhidapi dependency, so nothing to build on a Raspberry Pi or on
 Windows-on-ARM (where hidapi has no wheel).
@@ -127,8 +127,8 @@ class _LinuxHidraw:
 
     @staticmethod
     def find() -> str | None:
-        if os.path.exists('/dev/psu-dp100'):
-            return '/dev/psu-dp100'
+        if os.path.exists('/dev/ate-psu-dp100'):
+            return '/dev/ate-psu-dp100'
         tag = f'HID_ID=0003:{VID:08X}:{PID:08X}'
         for dev in sorted(glob.glob('/sys/class/hidraw/hidraw*')):
             try:
@@ -262,7 +262,7 @@ class _WindowsHid:
 
 
 def find_device() -> str | None:
-    """Locate the DP100: /dev/psu-dp100 or /dev/hidrawN on Linux, a HID
+    """Locate the DP100: /dev/ate-psu-dp100 or /dev/hidrawN on Linux, a HID
     interface path on Windows.  None if not attached."""
     return (_WindowsHid if sys.platform == 'win32' else _LinuxHidraw).find()
 
@@ -283,7 +283,7 @@ class AlienDp100:
     """
 
     def __init__(self, port: str = 'auto'):
-        """port : 'auto' (find by VID:PID), '/dev/psu-dp100', '/dev/hidraw0',
+        """port : 'auto' (find by VID:PID), '/dev/ate-psu-dp100', '/dev/hidraw0',
                   or a Windows HID interface path."""
         self.port_name = port
         self._dev = None

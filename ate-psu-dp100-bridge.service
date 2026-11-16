@@ -1,10 +1,10 @@
-# /etc/systemd/system/psu-dp100-bridge.service
+# /etc/systemd/system/ate-psu-dp100-bridge.service
 #
 # ALIENTEK DP100 SCPI bridge — systemd service unit
 #
 # Installation (psu-dp100-install.sh does this):
-#   sudo cp 99-psu-dp100.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
-#   sudo cp psu-dp100-bridge.service /etc/systemd/system/
+#   sudo cp 99-ate-psu-dp100.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+#   sudo cp ate-psu-dp100-bridge.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now psu-dp100-bridge
 #
@@ -25,9 +25,9 @@ StartLimitBurst=5
 [Service]
 Type=simple
 User=vh
-WorkingDirectory=/opt/psu-dp100
-ExecStart=/usr/bin/python3 /opt/psu-dp100/psu_dp100_bridge.py \
-    --port /dev/psu-dp100 \
+WorkingDirectory=/opt/ate-psu-dp100
+ExecStart=/usr/bin/python3 /opt/ate-psu-dp100/psu_dp100_bridge.py \
+    --port /dev/ate-psu-dp100 \
     --host 0.0.0.0 \
     --tcp-port 5026
 Restart=on-failure

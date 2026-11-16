@@ -11,7 +11,7 @@ Deployment modes
   Workstation (Windows), DP100 on this machine's USB:
       python psu_dp100_bridge.py --host 127.0.0.1
   LAN server (RPi), reachable by the workstation:
-      python3 psu_dp100_bridge.py --port /dev/psu-dp100 --host 0.0.0.0 --tcp-port 5026
+      python3 psu_dp100_bridge.py --port /dev/ate-psu-dp100 --host 0.0.0.0 --tcp-port 5026
 
 Command set
 ───────────
@@ -452,7 +452,7 @@ def main():
     parser = argparse.ArgumentParser(description='SCPI-over-TCP bridge for the ALIENTEK DP100',
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--port', '-s', default='auto', metavar='DEV',
-                        help="HID device: 'auto' (by VID:PID), /dev/psu-dp100, /dev/hidrawN, "
+                        help="HID device: 'auto' (by VID:PID), /dev/ate-psu-dp100, /dev/hidrawN, "
                              'or a Windows HID path')
     parser.add_argument('--tcp-port', '-p', type=int, default=5026, metavar='PORT',
                         help='TCP port to listen on')

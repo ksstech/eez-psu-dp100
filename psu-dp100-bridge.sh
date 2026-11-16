@@ -3,7 +3,7 @@
 #  psu-dp100-bridge.sh  —  Manual/debug launcher for psu_dp100_bridge.py
 #  For production use the systemd service:  sudo systemctl start psu-dp100-bridge
 # ─────────────────────────────────────────────────────────────────────────────
-DEVICE="/dev/psu-dp100"      # udev symlink — see 99-psu-dp100.rules
+DEVICE="/dev/ate-psu-dp100"      # udev symlink — see 99-ate-psu-dp100.rules
 TCP_PORT="5026"
 BIND_HOST="0.0.0.0"            # 127.0.0.1 = this host only
 

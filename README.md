@@ -10,7 +10,7 @@ on a raw TCP socket — the same thing a Keysight or Rigol supply does on port
 5025 — so EEZ Studio, pyvisa, a test harness or `nc` can all drive it.
 
 Architecturally this is the same three-layer design as
-[eez-ea-ps2k](https://github.com/ksstech/eez-ea-ps2k), with one difference:
+[eez-psu-ps2k](https://github.com/ksstech/eez-psu-ps2k), with one difference:
 the command set here is real SCPI-1999, not a SCPI-like dialect
 (see [Command set](#command-set)).
 
@@ -49,7 +49,7 @@ networking code, and the bridge adds nothing that EEZ Studio needs specially.
 |---|---|
 | `psu_dp100_driver.py` | `AlienDp100` driver. USB HID transport (Linux hidraw / Windows `hid.dll`), protocol, presets, system settings, CSV logging. Run it directly for a read-only smoke test. |
 | `psu_dp100_bridge.py` | SCPI bridge: `Dp100Bridge` + `main()`. `--write-sdl` regenerates the EEZ Studio command catalogue from the live command table. |
-| `scpi_core.py` | Shared SCPI-1999 parser, error queue, 488.2 status model and raw-socket server. **Identical copy** in eez-alien-el15; change one, copy to the other. |
+| `scpi_core.py` | Shared SCPI-1999 parser, error queue, 488.2 status model and raw-socket server. **Identical copy** in eez-load-el15; change one, copy to the other. |
 | `psu-dp100-monitor.py` | Health check: device node → TCP → `*IDN?` → reading → error queue. Uses syslog on Linux. |
 | `psu-dp100-install.sh` | One-shot RPi installer: files, udev rule, systemd service and timer, smoke test. Safe to re-run. |
 | `psu-dp100-bridge.sh` / `.bat` | Manual launchers for Linux and Windows. |
@@ -188,7 +188,7 @@ Run the tests (WORKSTATION / PowerShell):
 ```powershell
 python -m unittest discover -s "C:\path\to\eez-psu-dp100\tests"
 ```
-The bridge and the extension version independently, as in eez-ea-ps2k:
+The bridge and the extension version independently, as in eez-psu-ps2k:
 - **Bridge**: `__version__` in `psu_dp100_bridge.py`; tag `bridge-vX.Y.Z`.
 - **Extension**: `version` in `eezstudio/package.json`. Before each release:
   1. Run `python psu_dp100_bridge.py --write-sdl eezstudio/psu_dp100.sdl` if commands changed.

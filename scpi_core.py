@@ -2,7 +2,7 @@
 scpi_core.py  —  Minimal SCPI-1999 parser/dispatcher + IEEE 488.2 status model
 
 Shared, verbatim, by every bridge in this family (eez-psu-dp100,
-eez-alien-el15).  There is no package both repos could import from without
+eez-load-el15).  There is no package both repos could import from without
 one depending on the other, so each carries its own copy — edit it in one
 repo, copy it to the other unchanged (compare with: git diff --no-index).
 
@@ -482,7 +482,7 @@ class ScpiEngine:
 # ── Raw-socket SCPI server ─────────────────────────────────────────────────────
 #
 # The standard LAN-instrument transport: newline-terminated SCPI over TCP
-# (port 5025 by convention).  Every reliability lesson from eez-ea-ps2k is
+# (port 5025 by convention).  Every reliability lesson from eez-psu-ps2k is
 # here (eez/docs/bridge-reliability-patterns.md): TCP_NODELAY (pattern 6),
 # 100 ms dispatch-on-timeout for clients that omit the newline (pattern 7),
 # one lock shared with the bridge's watchdog (pattern 5).

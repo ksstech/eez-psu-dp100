@@ -279,7 +279,7 @@ class AlienDp100:
 
     Thread-safe: every frame exchange holds one lock.  After a transport error
     the handle is closed and is_connected turns False, so a supervising
-    bridge can reconnect (same model as eez-ea-ps2k).
+    bridge can reconnect (same model as eez-psu-ps2k).
     """
 
     def __init__(self, port: str = 'auto'):
@@ -567,7 +567,7 @@ class AlienDp100:
             if ack[:1] != b'\x01':
                 raise Dp100Error(f'System settings write rejected ({ack.hex(" ")})')
 
-    # ── CSV logging (same model as eez-ea-ps2k) ─────────────────────────────────
+    # ── CSV logging (same model as eez-psu-ps2k) ─────────────────────────────────
 
     def start_logging(self, filepath: str, interval: float = 0.5,
                       duration: float | None = None):

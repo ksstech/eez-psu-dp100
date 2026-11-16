@@ -46,7 +46,7 @@ docs/scpi-reference.md.  Summary (long form; short form = capitals):
 
 Every MEASure query in one program message is answered from ONE device read,
 so "MEAS:VOLT?;CURR?;POW?;:OUTP?;:STAT:QUES:COND?" is one TCP round trip and
-the values are mutually consistent — the SCPI way of doing what eez-ea-ps2k
+the values are mutually consistent — the SCPI way of doing what eez-psu-ps2k
 needed MEAS:BOTH? for.
 
 Status registers (one layout for every bridge in this family; Keysight E36100B/EL30000):
@@ -103,7 +103,7 @@ class Dp100Bridge:
         self.commands: list = []            # (pattern, has_set, has_query) — for docs/SDL
         self._register()
 
-    # ── Connection management (same two-tier model as eez-ea-ps2k) ─────────────
+    # ── Connection management (same two-tier model as eez-psu-ps2k) ─────────────
 
     def connect(self) -> bool:
         try:
@@ -357,7 +357,7 @@ class Dp100Bridge:
         # ── Memory (presets 1–9; preset 0 is reserved by the DP100 for the PC link) ──
         a('MEMory:NSTates', query=lambda p: '10')
 
-        # ── Bridge-side CSV logging (vendor extension, same model as eez-ea-ps2k) ──
+        # ── Bridge-side CSV logging (vendor extension, same model as eez-psu-ps2k) ──
         a('LOG:STARt', set=self._log_start)
         a('LOG:STOP', set=lambda p: self.ps.stop_logging())
         a('LOG:STATe', query=lambda p: str(int(self.ps.logging)))

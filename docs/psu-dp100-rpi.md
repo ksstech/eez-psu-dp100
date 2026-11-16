@@ -61,7 +61,7 @@ python -c "import socket;s=socket.create_connection(('192.168.1.6',5026),5);s.se
 sudo systemctl status psu-dp100-bridge
 sudo journalctl -u psu-dp100-bridge -f
 sudo systemctl restart psu-dp100-bridge
-journalctl -t psu-dp100-monitor -n 20 --no-pager
+journalctl -t ate-psu-dp100-monitor -n 20 --no-pager
 ```
 
 ## VirtualHere

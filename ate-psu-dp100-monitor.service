@@ -1,8 +1,8 @@
 # /etc/systemd/system/ate-psu-dp100-monitor.service
 #
 # ALIENTEK DP100 bridge health check — oneshot, triggered by ate-psu-dp100-monitor.timer
-# Results go to syslog under tag 'psu-dp100-monitor':
-#   journalctl -t psu-dp100-monitor -n 50 --no-pager
+# Results go to syslog under tag 'ate-psu-dp100-monitor':
+#   journalctl -t ate-psu-dp100-monitor -n 50 --no-pager
 
 [Unit]
 Description=ALIENTEK DP100 Bridge Health Check

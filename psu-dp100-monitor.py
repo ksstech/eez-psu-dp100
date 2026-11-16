@@ -32,7 +32,7 @@ import sys
 import time
 
 DEVICE = '/dev/ate-psu-dp100'
-TAG = 'psu-dp100-monitor'
+TAG = 'ate-psu-dp100-monitor'
 QUES_LINK = 0x1000
 
 try:

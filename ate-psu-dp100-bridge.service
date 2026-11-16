@@ -32,6 +32,7 @@ ExecStart=/usr/bin/python3 /opt/ate-psu-dp100/psu_dp100_bridge.py \
     --tcp-port 5026
 Restart=on-failure
 RestartSec=5s
+SyslogIdentifier=ate-psu-dp100-bridge
 StandardOutput=journal
 StandardError=journal
 TimeoutStopSec=10
